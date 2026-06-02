@@ -398,29 +398,39 @@ Create `backend/tracker-service/src/test/java/com/ghr/tracker/HealthCheckTest.ja
 package com.ghr.tracker;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClient;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+// NOTE: Spring Boot 4.0 removed TestRestTemplate; use the stable RestClient + @LocalServerPort
+// (org.springframework.boot.test.web.server.LocalServerPort).
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class HealthCheckTest {
 
-    @Autowired
-    TestRestTemplate rest;
+    @LocalServerPort
+    int port;
+
+    private final RestClient rest = RestClient.create();
 
     @Test
     void healthEndpointReportsUp() {
-        ResponseEntity<String> resp = rest.getForEntity("/actuator/health", String.class);
+        ResponseEntity<String> resp = rest.get()
+                .uri("http://localhost:" + port + "/actuator/health")
+                .retrieve()
+                .toEntity(String.class);
         assertThat(resp.getStatusCode().is2xxSuccessful()).isTrue();
         assertThat(resp.getBody()).contains("UP");
     }
 
     @Test
     void responseCarriesCorrelationId() {
-        ResponseEntity<String> resp = rest.getForEntity("/actuator/health", String.class);
+        ResponseEntity<String> resp = rest.get()
+                .uri("http://localhost:" + port + "/actuator/health")
+                .retrieve()
+                .toEntity(String.class);
         assertThat(resp.getHeaders().getFirst("X-Correlation-Id")).isNotBlank();
     }
 }
