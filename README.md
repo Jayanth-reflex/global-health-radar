@@ -59,9 +59,25 @@ docs/       specs/ + adr/   (design lives here)
 - 📐 **[Design specification](docs/specs/2026-06-03-global-health-radar-design.md)**
 - 🧭 **Architecture Decision Records** — [`docs/adr/`](docs/adr/)
 
-## Getting started
+## Getting started (local dev)
 
-> Setup instructions land with the implementation (post-spec-approval). The build proceeds in phases: foundation → ingestion → tracker+cache → gateway → auth+watchlist+alerts → frontend → harden+deploy.
+**Prerequisites:** JDK 25, Maven 3.9+, Docker, Supabase CLI, Node 20.9+ (frontend, later phases).
+
+```bash
+# 1. Start the Supabase local stack (Postgres + Auth + Realtime) and apply migrations
+supabase start
+supabase db reset
+
+# 2. Build and test the backend
+mvn -f backend/pom.xml verify
+
+# 3. Run a service (tracker)
+cp .env.example .env   # then export, or use your IDE's env support
+mvn -f backend/pom.xml -pl tracker-service spring-boot:run
+# health: http://localhost:8081/actuator/health
+```
+
+See [`docs/plans/`](docs/plans/) for the phased build and [`docs/specs/`](docs/specs/) for the design.
 
 ## License
 
