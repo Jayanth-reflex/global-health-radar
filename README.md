@@ -1,0 +1,68 @@
+# Global Health Radar
+
+> A worldwide, multi-disease tracker — interactive map, live outbreak feed, trends, and personal watchlists with alerts. Built as an enterprise-grade microservices system that runs single-instance and free.
+
+**Status:** 🟡 Design phase — [specification](docs/specs/2026-06-03-global-health-radar-design.md) under review. No application code yet.
+
+**Powered by open data:** Our World in Data · WHO Disease Outbreak News · WHO FluNet.
+
+---
+
+## Why this project
+
+A deliberate, enterprise-grade rebuild of a global disease tracker — demonstrating correct microservices *patterns and discipline* (gateway, database-per-service, contract-first APIs, resilience, multi-level caching, transactional-outbox eventing, full test/CI pipeline, real OAuth2 auth) while staying **single-instance and free to host**. Scale-out concerns (multiple replicas, Kubernetes, service mesh, multi-region) are intentionally out of scope and documented as decisions, not gaps.
+
+## Architecture at a glance
+
+```
+Next.js 16 (Vercel) ──┬─ login + realtime ─▶ Supabase Auth + Realtime
+                      └─ RSC fetch (Bearer JWT)
+                              │
+                       api-gateway (Spring Cloud Gateway MVC, JWT/JWKS, CORS, rate-limit)
+                              │  static routes
+          ┌───────────────────┼───────────────────┐
+   tracker-service      watchlist-service     ingestion-service
+   (public reads,       (user data, JWT,      (scheduled ETL,
+    Caffeine+Redis)      outbox consumer)      outbox producer)
+          └───────────────────┴───────────────────┘
+                              │
+                Supabase Postgres 17 + PostGIS
+            schemas: epi · outbreaks · app · ingestion
+                              ▲
+        ingestion pulls: OWID (daily) · WHO DON (hourly) · FluNet (weekly)
+```
+
+## Tech stack
+
+| | |
+|---|---|
+| **Backend** | Java 25 · Spring Boot 4.0 · Spring Cloud 2025.1 · Maven multi-module · virtual threads |
+| **Patterns** | API gateway · database-per-service · OpenAPI contract-first · Resilience4j · transactional outbox + Postgres queue · multi-level cache (Caffeine + Redis) |
+| **Data** | Supabase (Postgres 17 + PostGIS + Auth + Realtime) |
+| **Auth** | Supabase Auth (RS256 JWT) + Spring OAuth2 Resource Server (JWKS) |
+| **Frontend** | Next.js 16 · React 19 · Tailwind v4 · shadcn/ui · MapLibre · Recharts |
+| **Hosting** | Vercel (web) · Oracle Always-Free VM or Cloud Run (API, portable) · Supabase (data) |
+| **Quality** | JUnit 5 · Testcontainers · WireMock · GitHub Actions CI · Dependabot/Trivy |
+
+## Repository layout
+
+```
+backend/    Maven multi-module: common + api-gateway + ingestion/tracker/watchlist services
+frontend/   Next.js 16 app
+supabase/   migrations (per schema) + seed + local-stack config
+infra/      docker-compose + Caddyfile + Jib config
+docs/       specs/ + adr/   (design lives here)
+```
+
+## Documentation
+
+- 📐 **[Design specification](docs/specs/2026-06-03-global-health-radar-design.md)**
+- 🧭 **Architecture Decision Records** — [`docs/adr/`](docs/adr/)
+
+## Getting started
+
+> Setup instructions land with the implementation (post-spec-approval). The build proceeds in phases: foundation → ingestion → tracker+cache → gateway → auth+watchlist+alerts → frontend → harden+deploy.
+
+## License
+
+[MIT](LICENSE) for the source code. Disease data belongs to its providers under their own terms (WHO data is non-commercial + attribution) — see the `LICENSE` notice.

@@ -1,0 +1,59 @@
+# ──────────────── Secrets / env ────────────────
+.env
+.env.*
+!.env.example
+*.local
+
+# ──────────────── Java / Maven ────────────────
+target/
+*.class
+*.jar
+*.war
+!**/maven-wrapper.jar
+.mvn/timing.properties
+hs_err_pid*
+replay_pid*
+
+# ──────────────── Node / Next.js ────────────────
+node_modules/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+.turbo/
+.vercel/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ──────────────── Supabase ────────────────
+supabase/.branches/
+supabase/.temp/
+.supabase/
+
+# ──────────────── IDE / editors ────────────────
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+*.code-workspace
+
+# ──────────────── OS ────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# ──────────────── Logs / tmp ────────────────
+*.log
+logs/
+tmp/
+*.pid
