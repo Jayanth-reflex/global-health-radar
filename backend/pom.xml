@@ -20,7 +20,8 @@
     <modules>
         <module>common</module>
         <module>tracker-service</module>
-        <!-- api-gateway, ingestion-service, watchlist-service added in later phases -->
+        <module>ingestion-service</module>
+        <!-- api-gateway, watchlist-service added in later phases -->
     </modules>
 
     <properties>
@@ -39,4 +40,22 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <build>
+        <plugins>
+            <!-- Run *IT integration tests (Testcontainers) in the verify phase -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 </project>
