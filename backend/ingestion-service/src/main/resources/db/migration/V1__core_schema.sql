@@ -12,8 +12,8 @@ create schema if not exists ingestion;
 -- geometry loading, so tests run on a plain arm64-native postgres image.
 create table if not exists epi.country (
     id         bigint generated always as identity primary key,
-    iso3       char(3) not null unique,
-    iso2       char(2),
+    iso3       text not null unique,
+    iso2       text,
     name       text   not null,
     region     text,
     who_region text,
