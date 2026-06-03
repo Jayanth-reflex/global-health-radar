@@ -14,3 +14,42 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 5. **Never commit secrets or build artifacts.** No `.env`, no `target/`, no `node_modules/`, no compiled classes/jars. (`.gitignore` enforces this — keep it current.)
 6. **Branch off `main`** for changes; only commit/push when asked.
 7. Keep the architecture aligned with the ADRs. If a change contradicts an ADR, write a new ADR superseding it rather than silently diverging.
+
+---
+
+## Project status (updated 2026-06-04)
+
+- **Phase 1 — Foundation:** ✅ complete, merged to `main`. Maven multi-module (`ghr-parent` + `ghr-common` + `ghr-tracker`), correlation-id filter + RFC 9457 errors, tracker boots with Actuator health, Supabase platform migration `0001`, GitHub Actions CI.
+- **Phase 2 — Data model & ingestion:** 🟡 in progress on branch `phase-2-ingestion`.
+  - ✅ 2.1 `ghr-ingestion` module + Flyway `V1` (epi/outbreaks/ingestion tables) + Testcontainers `MigrationIT`
+  - ✅ 2.2 JPA entities (Country/Disease/Metric) + idempotent `metric` upsert (`on conflict`, `NULLS NOT DISTINCT`)
+  - ✅ 2.3 disease catalog seed (`V2`)
+  - ✅ 2.4 OWID grapher CSV parser (quote-aware)
+  - ⬜ 2.4 OWID client + job IT · 2.5 WHO DON + transactional outbox · 2.6 FluNet · 2.7 scheduler + Resilience4j · 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
+- Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
+
+## Build & dev environment (this machine)
+
+- **JDK 25 lives at `~/jdks/jdk-25.0.3+9/Contents/Home`** — installed as a user-space Temurin tarball because Homebrew is owned by another user (`yogesh`) and `brew install` can't write without sudo. Resolve it per command:
+  ```bash
+  JAVA_HOME="$(ls -d ~/jdks/jdk-25*/Contents/Home | head -1)"
+  ```
+- **Testcontainers needs the Docker Desktop socket set explicitly** (there is no `/var/run/docker.sock` on this Mac):
+  ```bash
+  DOCKER_HOST="unix://$HOME/.docker/run/docker.sock"
+  ```
+- Build + test the backend:
+  ```bash
+  JAVA_HOME="$(ls -d ~/jdks/jdk-25*/Contents/Home | head -1)" \
+  DOCKER_HOST="unix://$HOME/.docker/run/docker.sock" \
+  mvn -f backend/pom.xml verify
+  ```
+- Local data platform: `supabase start` then `supabase db reset` (Docker required). Supabase CLI defaults the DB to `127.0.0.1:54322`.
+
+## Stack gotchas (Spring Boot 4.0 / Testcontainers 2.0 — new, sparse docs)
+
+- **Boot 4 splits autoconfiguration into per-tech modules.** Flyway needs `org.springframework.boot:spring-boot-flyway` on the classpath; `flyway-core` alone does NOT autoconfigure.
+- **Boot 4 removed `TestRestTemplate`.** Use `RestClient` + `@LocalServerPort` (`org.springframework.boot.test.web.server.LocalServerPort`).
+- **Testcontainers 2.0 renamed modules:** `org.testcontainers:testcontainers-postgresql`, `org.testcontainers:testcontainers-junit-jupiter` (the legacy class packages `org.testcontainers.containers.*` / `.junit.jupiter.*` still exist).
+- **`*IT` tests run via failsafe** (bound in the parent POM); `*Test` via surefire. Name container-backed integration tests `*IT`.
+- **Use `postgres:16-alpine` (arm64-native) in ITs.** `postgis/postgis` is amd64 and emulates slowly on Apple Silicon — PostGIS `geom` columns are deferred to a later migration so plain postgres suffices for now.
