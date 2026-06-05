@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AuthStatus } from "@/components/auth-status";
 
 const links = [
   { href: "/map", label: "Map" },
@@ -14,15 +15,18 @@ export function Nav() {
         <Link href="/" className="font-semibold tracking-tight">
           Global Health Radar
         </Link>
-        <ul className="flex gap-5 text-sm text-zinc-600 dark:text-zinc-300">
-          {links.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href} className="hover:text-zinc-900 dark:hover:text-zinc-50">
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="flex items-center gap-5 text-sm text-zinc-600 dark:text-zinc-300">
+          <ul className="flex gap-5">
+            {links.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="hover:text-zinc-900 dark:hover:text-zinc-50">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <AuthStatus />
+        </div>
       </nav>
     </header>
   );
