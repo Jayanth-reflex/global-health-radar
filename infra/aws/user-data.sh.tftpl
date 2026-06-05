@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euxo pipefail
+
+# Install Docker + Compose plugin on Amazon Linux 2023
+dnf update -y
+dnf install -y docker
+systemctl enable --now docker
+usermod -aG docker ec2-user
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Drop the stack files (rendered from the repo's infra/) — no repo auth needed.
+mkdir -p /opt/ghr
+cat > /opt/ghr/docker-compose.yml <<'GHR_COMPOSE'
+${compose_yml}
+GHR_COMPOSE
+cat > /opt/ghr/Caddyfile <<'GHR_CADDY'
+${caddyfile}
+GHR_CADDY
+cat > /opt/ghr/.env.example <<'GHR_ENV'
+${env_example}
+GHR_ENV
+chown -R ec2-user:ec2-user /opt/ghr
+
+# Operator finishes (secrets are NOT baked into user-data):
+#   cd /opt/ghr && cp .env.example .env && edit .env && docker compose up -d
