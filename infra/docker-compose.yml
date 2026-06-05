@@ -1,0 +1,66 @@
+name: ghr
+
+# Portable single-host stack (Oracle Always-Free VM or any Docker host). Images are built by Jib
+# (mvn jib:build). Data lives in Supabase (external); only Redis (L2 cache) + Caddy run here.
+
+x-env: &db-env
+  GHR_DB_URL: ${GHR_DB_URL}
+  GHR_DB_USER: ${GHR_DB_USER}
+  GHR_DB_PASSWORD: ${GHR_DB_PASSWORD}
+
+services:
+  gateway:
+    image: ghcr.io/jayanth-reflex/ghr-gateway:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
+    environment:
+      GHR_TRACKER_URI: http://tracker:8081
+      GHR_WATCHLIST_URI: http://watchlist:8083
+      SUPABASE_JWKS_URI: ${SUPABASE_JWKS_URI}
+      GHR_CORS_ORIGINS: ${GHR_CORS_ORIGINS}
+    depends_on: [tracker, watchlist]
+    restart: unless-stopped
+
+  tracker:
+    image: ghcr.io/jayanth-reflex/ghr-tracker:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *db-env
+      GHR_CACHE_L2_ENABLED: "true"
+      SPRING_DATA_REDIS_HOST: redis
+    depends_on: [redis]
+    restart: unless-stopped
+
+  ingestion:
+    image: ghcr.io/jayanth-reflex/ghr-ingestion:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *db-env
+      GHR_INGESTION_SCHEDULING_ENABLED: "true"
+    restart: unless-stopped
+
+  watchlist:
+    image: ghcr.io/jayanth-reflex/ghr-watchlist:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
+    environment:
+      <<: *db-env
+      SUPABASE_JWKS_URI: ${SUPABASE_JWKS_URI}
+      GHR_ALERTS_CONSUMER_ENABLED: "true"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      GHR_DOMAIN: ${GHR_DOMAIN:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [gateway]
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:
