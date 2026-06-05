@@ -10,6 +10,7 @@ import com.ghr.ingestion.repo.MetricRepository;
 import com.ghr.ingestion.source.flunet.FluNetCsvParser.FluNetRow;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,15 +30,18 @@ public class FluNetIngestionJob {
     private final CountryRepository countries;
     private final MetricRepository metrics;
     private final JobRunRepository jobRuns;
+    private final CircuitBreakerFactory<?, ?> circuitBreakers;
 
     public FluNetIngestionJob(FluNetClient client, FluNetCsvParser parser, DiseaseRepository diseases,
-                              CountryRepository countries, MetricRepository metrics, JobRunRepository jobRuns) {
+                              CountryRepository countries, MetricRepository metrics, JobRunRepository jobRuns,
+                              CircuitBreakerFactory<?, ?> circuitBreakers) {
         this.client = client;
         this.parser = parser;
         this.diseases = diseases;
         this.countries = countries;
         this.metrics = metrics;
         this.jobRuns = jobRuns;
+        this.circuitBreakers = circuitBreakers;
     }
 
     public JobRun run() {
@@ -45,7 +49,8 @@ public class FluNetIngestionJob {
         try {
             Disease disease = diseases.findBySlug(DISEASE)
                     .orElseThrow(() -> new IllegalArgumentException("unknown disease: " + DISEASE));
-            List<FluNetRow> rows = parser.parse(client.fetchFluNet());
+            String csv = circuitBreakers.create("flunet").run(client::fetchFluNet);
+            List<FluNetRow> rows = parser.parse(csv);
             int upserted = 0;
             for (FluNetRow row : rows) {
                 String code = row.iso3();

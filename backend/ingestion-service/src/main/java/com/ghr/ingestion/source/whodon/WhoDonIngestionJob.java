@@ -5,6 +5,7 @@ import com.ghr.ingestion.repo.JobRunRepository;
 import com.ghr.ingestion.source.whodon.WhoDonMapper.AlertDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -19,19 +20,22 @@ public class WhoDonIngestionJob {
     private final WhoDonMapper mapper;
     private final OutbreakUpserter upserter;
     private final JobRunRepository jobRuns;
+    private final CircuitBreakerFactory<?, ?> circuitBreakers;
 
-    public WhoDonIngestionJob(WhoDonClient client, WhoDonMapper mapper,
-                              OutbreakUpserter upserter, JobRunRepository jobRuns) {
+    public WhoDonIngestionJob(WhoDonClient client, WhoDonMapper mapper, OutbreakUpserter upserter,
+                              JobRunRepository jobRuns, CircuitBreakerFactory<?, ?> circuitBreakers) {
         this.client = client;
         this.mapper = mapper;
         this.upserter = upserter;
         this.jobRuns = jobRuns;
+        this.circuitBreakers = circuitBreakers;
     }
 
     public JobRun run() {
         JobRun job = jobRuns.save(new JobRun("who-don", "RUNNING"));
         try {
-            List<AlertDto> dtos = mapper.parse(client.fetchDiseaseOutbreakNews());
+            String json = circuitBreakers.create("who-don").run(client::fetchDiseaseOutbreakNews);
+            List<AlertDto> dtos = mapper.parse(json);
             int created = 0;
             for (AlertDto dto : dtos) {
                 if (upserter.upsert(dto)) {

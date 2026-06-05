@@ -72,6 +72,16 @@ class OwidIngestionJobIT {
         assertThat(metrics.count()).isEqualTo(afterFirst);
     }
 
+    @Test
+    void fetchFailureRecordsFailedJobGracefully() {
+        when(owidClient.fetchCsv("boom")).thenThrow(new RuntimeException("upstream down"));
+
+        JobRun result = job.run("mpox", "boom", "cases");
+
+        assertThat(result.getStatus()).isEqualTo("FAILED");
+        assertThat(result.getError()).isNotNull();
+    }
+
     private static String load(String path) {
         try (var in = OwidIngestionJobIT.class.getResourceAsStream(path)) {
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
