@@ -55,8 +55,18 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 5.5 outbreak matcher (disease/country → idempotent notifications) + env-gated pgmq `AlertConsumer`
   - ✅ 5.6 notifications API (list + mark-read, scoped, IDOR); Realtime = client-side Supabase (Phase 6)
   - ✅ 5.7 gateway already routes `/api/v1/me/**` → `watchlist-uri` (8083)
-- **Phase 6 — Frontend:** ⬜ next (Next.js 16 — map, outbreak feed, trends, auth, watchlist, realtime notifications). **Phase 7 — Harden & deploy.**
+- **Phase 6 — Frontend:** ✅ complete on branch `phase-6-frontend`; `npm run build` green. `frontend/` (Next.js 16.2 / React 19, App Router, Tailwind v4, shadcn):
+  - ✅ 6.1 scaffold + layout/nav/footer + route stubs · 6.2 typed gateway API client (ISR + fallbacks)
+  - ✅ 6.3 Supabase auth (`@supabase/ssr`) + Next-16 `proxy.ts` session guard + login + nav auth status
+  - ✅ 6.4 world map (MapLibre choropleth, client-only) · 6.5 outbreak feed (filters + pagination) · 6.6 trends (Recharts)
+  - ✅ 6.7 watchlist UI (bearer to `/api/v1/me/**`) · 6.8 realtime notifications bell (Supabase Postgres Changes)
+  - ✅ 6.9 sitemap/robots/loading + ISR · 6.10 Playwright smoke specs (run in Phase 7)
+- **Phase 7 — Harden & deploy:** ⬜ next (observability, security pass, Jib images, compose+Caddy, Supabase prod, Vercel + backend deploy, CI deploy, E2E).
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
+
+### Frontend build/dev
+- `cd frontend && npm install` then `npm run build` (typecheck + lint + compile — the CI/per-task gate) or `npm run dev`. Env from `frontend/.env.example` (`NEXT_PUBLIC_API_BASE`, Supabase URL/anon key). Node 24 present.
+- Frontend is a separate npm project (not in the Maven reactor); it builds/deploys independently (Vercel).
 
 ## Build & dev environment (this machine)
 
@@ -88,6 +98,7 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 - **jsonb columns** map to a `String` field with `@JdbcTypeCode(SqlTypes.JSON)` + `@Column(columnDefinition = "jsonb")`.
 - **Spring Cloud Gateway MVC (Oakwood 5.x):** artifact is **`spring-cloud-starter-gateway-server-webmvc`** (the 4.x `-mvc` name is gone); version is BOM-managed (module 5.0.1), not the `2025.1.0` train version. Java DSL: `GatewayRouterFunctions.route(id)` + `HandlerFunctions.http()` + target via `BeforeFilterFunctions.uri(...)` applied with `.before(...)`. Don't name the `@Bean` method after the `@Configuration` class (component name collision → `BeanDefinitionOverrideException`).
 - **Boot 4 moved `SecurityProperties`** out of `org.springframework.boot.autoconfigure.security`; to order a filter before Spring Security, use the literal order `-110` (`DEFAULT_FILTER_ORDER` is `-100`) rather than importing the constant.
+- **Next.js 16 frontend:** `middleware.ts` → **`proxy.ts`** (exported fn `proxy`, Node runtime). MapLibre is browser-only — load `MapView` via `next/dynamic` `ssr:false` from a client wrapper (can't use `ssr:false` in a Server Component). Supabase clients are env-guarded (`isSupabaseConfigured`) and created only in handlers/effects/requests so `next build` passes without Supabase env. `create-next-app` ignores `.env*` — add `!.env.example`.
 
 ---
 

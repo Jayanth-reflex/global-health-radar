@@ -1,6 +1,6 @@
 # Phase 6 — Frontend (detailed plan)
 
-> **Status:** in progress (branch `phase-6-frontend`). Roadmap: [implementation-roadmap.md](2026-06-03-implementation-roadmap.md) · Design §5 (stack), §8 (API), §10 (caching).
+> **Status:** ✅ complete (branch `phase-6-frontend`, `npm run build` green). Roadmap: [implementation-roadmap.md](2026-06-03-implementation-roadmap.md) · Design §5 (stack), §8 (API), §10 (caching).
 
 **Goal.** A Next.js 16 app (App Router, TS, Tailwind v4, shadcn/ui) for the four features: world map, outbreak feed, trends, and accounts + watchlist + realtime notifications. Public pages read the gateway's public API (RSC fetch); user pages use Supabase auth and the `/api/v1/me/**` API.
 
@@ -18,16 +18,16 @@
 
 ## Tasks (each ends `npm run build` green → conventional commit, no trailers)
 
-- [ ] **6.1 Scaffold.** `create-next-app` (TS, Tailwind v4, ESLint, app, `src/`); base layout + nav + "Powered by Supabase/data sources" footer; `.env.example` (`NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`); root `.gitignore` ignores `frontend/node_modules`,`.next`. shadcn init.
-- [ ] **6.2 API client + types.** `lib/api.ts` (typed DTOs mirroring tracker/watchlist; `getDiseases/getCountries/getMap/getTrends/getOutbreaks`; base from env; safe fallbacks) + unit-ish type coverage. ISR revalidate per resource.
-- [ ] **6.3 Supabase auth.** `@supabase/ssr` browser+server clients; `proxy.ts` session refresh + `/watchlist` guard; login/logout UI; auth context.
-- [ ] **6.4 World map.** `/` or `/map` — MapLibre choropleth from `/map`, disease + metric selectors, country click → trend link. "Powered by" attribution.
-- [ ] **6.5 Outbreak feed.** `/outbreaks` — paginated list + filters (disease/region/since) from `/outbreaks`.
-- [ ] **6.6 Trends.** `/trends` — Recharts time-series; disease/country/metric/date-range controls from `/trends`.
-- [ ] **6.7 Watchlist UI.** `/watchlist` (guarded) — list/add/remove against `/api/v1/me/watchlist` with the bearer token; alert-prefs toggle.
-- [ ] **6.8 Notifications.** Client Realtime subscription on `app.notification` + bell dropdown; mark-read via `/api/v1/me/notifications/{id}/read`.
-- [ ] **6.9 Rendering polish.** ISR/`revalidate` + `Cache-Control`, streaming RSC + `loading.tsx`, SEO metadata + `sitemap`/`robots`.
-- [ ] **6.10 Smoke tests.** Playwright specs for the core journeys (executed in Phase 7 against the deployed stack).
+- [x] **6.1 Scaffold.** `create-next-app` (TS, Tailwind v4, ESLint, app, `src/`); base layout + nav + "Powered by Supabase/data sources" footer; `.env.example` (`NEXT_PUBLIC_API_BASE`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`); root `.gitignore` ignores `frontend/node_modules`,`.next`. shadcn init.
+- [x] **6.2 API client + types.** `lib/api.ts` (typed DTOs mirroring tracker/watchlist; `getDiseases/getCountries/getMap/getTrends/getOutbreaks`; base from env; safe fallbacks) + unit-ish type coverage. ISR revalidate per resource.
+- [x] **6.3 Supabase auth.** `@supabase/ssr` browser+server clients; `proxy.ts` session refresh + `/watchlist` guard; login/logout UI; auth context.
+- [x] **6.4 World map.** `/` or `/map` — MapLibre choropleth from `/map`, disease + metric selectors, country click → trend link. "Powered by" attribution.
+- [x] **6.5 Outbreak feed.** `/outbreaks` — paginated list + filters (disease/region/since) from `/outbreaks`.
+- [x] **6.6 Trends.** `/trends` — Recharts time-series; disease/country/metric/date-range controls from `/trends`.
+- [x] **6.7 Watchlist UI.** `/watchlist` (guarded) — list/add/remove against `/api/v1/me/watchlist` with the bearer token; alert-prefs toggle.
+- [x] **6.8 Notifications.** Client Realtime subscription on `app.notification` + bell dropdown; mark-read via `/api/v1/me/notifications/{id}/read`.
+- [x] **6.9 Rendering polish.** ISR/`revalidate` + `Cache-Control`, streaming RSC + `loading.tsx`, SEO metadata + `sitemap`/`robots`.
+- [x] **6.10 Smoke tests.** Playwright specs for the core journeys (executed in Phase 7 against the deployed stack).
 
 ## Exit criteria
 All four features implemented; `npm run build` green; auth + watchlist + realtime wired; "Powered by" + data-source attribution present. Merge `phase-6-frontend` → `main`.
