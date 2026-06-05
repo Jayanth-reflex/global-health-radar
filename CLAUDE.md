@@ -25,7 +25,8 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 2.2 JPA entities (Country/Disease/Metric) + idempotent `metric` upsert (`on conflict`, `NULLS NOT DISTINCT`)
   - ✅ 2.3 disease catalog seed (`V2`)
   - ✅ 2.4 OWID CSV parser + `@HttpExchange` client + ingestion job (resolve/create country, idempotent upsert) + IT
-  - ⬜ 2.5 WHO DON + transactional outbox · 2.6 FluNet · 2.7 scheduler + Resilience4j · 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
+  - ✅ 2.5 WHO DON connector + transactional outbox (alert + outbox written atomically) + IT
+  - ⬜ 2.6 FluNet · 2.7 scheduler + Resilience4j · 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
@@ -54,3 +55,5 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 - **`*IT` tests run via failsafe** (bound in the parent POM); `*Test` via surefire. Name container-backed integration tests `*IT`.
 - **Use `postgres:16-alpine` (arm64-native) in ITs.** `postgis/postgis` is amd64 and emulates slowly on Apple Silicon — PostGIS `geom` columns are deferred to a later migration so plain postgres suffices for now.
 - **No default `RestClient.Builder` bean in Boot 4.** Build `@HttpExchange` clients with the static `RestClient.builder()` factory, not by injecting `RestClient.Builder`.
+- **Boot 4 defaults to Jackson 3** — the managed `ObjectMapper` bean is `tools.jackson.databind.ObjectMapper` (NOT `com.fasterxml`). Its read/write methods throw unchecked `JacksonException`. (Jackson 2 is still on the classpath transitively.)
+- **jsonb columns** map to a `String` field with `@JdbcTypeCode(SqlTypes.JSON)` + `@Column(columnDefinition = "jsonb")`.
