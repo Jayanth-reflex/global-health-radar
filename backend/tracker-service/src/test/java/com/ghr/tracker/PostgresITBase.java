@@ -1,5 +1,8 @@
 package com.ghr.tracker;
 
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cache.CacheManager;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -28,5 +31,23 @@ public abstract class PostgresITBase {
         r.add("spring.datasource.username", db::getUsername);
         r.add("spring.datasource.password", db::getPassword);
         r.add("spring.flyway.enabled", () -> true);
+    }
+
+    @Autowired(required = false)
+    private CacheManager cacheManager;
+
+    /**
+     * Clears all caches before each test. Runs before subclass {@code @BeforeEach} seed methods
+     * (JUnit invokes superclass callbacks first), so endpoint ITs that reseed per test never read a
+     * stale cached result carried over from an earlier test in the reused application context.
+     */
+    @BeforeEach
+    void clearCaches() {
+        if (cacheManager != null) {
+            cacheManager.getCacheNames().forEach(name -> {
+                var cache = cacheManager.getCache(name);
+                if (cache != null) cache.clear();
+            });
+        }
     }
 }

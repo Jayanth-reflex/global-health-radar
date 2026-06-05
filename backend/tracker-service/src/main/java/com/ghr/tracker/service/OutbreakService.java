@@ -7,6 +7,7 @@ import com.ghr.tracker.web.dto.OutbreakDto;
 import com.ghr.tracker.web.dto.PagedResponse;
 import com.ghr.tracker.web.mapper.OutbreakMapper;
 import jakarta.persistence.criteria.Predicate;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +33,8 @@ public class OutbreakService {
     }
 
     /** Paginated outbreak feed, newest first, with optional filters. Page/size are clamped. */
+    @Cacheable(value = "outbreaks",
+            key = "(#disease ?: '') + '|' + (#region ?: '') + '|' + (#since ?: '') + '|' + #page + '|' + #size")
     public PagedResponse<OutbreakDto> list(String disease, String region, OffsetDateTime since,
                                            int page, int size) {
         Pageable pageable = PageRequest.of(
@@ -44,6 +47,7 @@ public class OutbreakService {
                 result.getTotalElements(), result.getTotalPages());
     }
 
+    @Cacheable(value = "outbreak", key = "#id")
     public OutbreakDto get(Long id) {
         return repository.findById(id)
                 .map(mapper::toDto)

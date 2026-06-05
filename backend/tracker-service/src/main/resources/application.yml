@@ -13,6 +13,13 @@ spring:
       # tracker is a read-only consumer; ingestion-service owns the schema/migrations.
       ddl-auto: validate
     open-in-view: false
+  cache:
+    type: caffeine
+    cache-names: diseases,disease,countries,map,trends,outbreaks,outbreak
+    caffeine:
+      # L1: size-bounded, short TTL (source data refreshes at most daily). TTL is the
+      # safety net; ingest-driven @CacheEvict handles freshness (see CacheMaintenanceService).
+      spec: maximumSize=1000,expireAfterWrite=10m
 server:
   port: 8081
 management:
