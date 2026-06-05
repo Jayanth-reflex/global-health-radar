@@ -51,3 +51,26 @@ export interface Paged<T> {
 export function emptyPage<T>(): Paged<T> {
   return { content: [], page: 0, size: 0, totalElements: 0, totalPages: 0 };
 }
+
+// User (watchlist-service) types — /api/v1/me/**
+
+export interface WatchlistItem {
+  id: number;
+  targetType: string; // 'disease' | 'country'
+  targetRef: string;
+}
+
+export interface AlertPref {
+  channel: string;
+  enabled: boolean;
+}
+
+export interface NotificationItem {
+  id: number;
+  type: string;
+  title: string;
+  body: string | null;
+  link: string | null;
+  read: boolean;
+  createdAt: string | null;
+}
