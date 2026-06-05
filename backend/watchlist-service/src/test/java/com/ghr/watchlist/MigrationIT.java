@@ -15,9 +15,11 @@ class MigrationIT extends WatchlistITBase {
 
     @Test
     void appTablesExist() {
+        // The singleton container is shared across IT classes, so don't assume emptiness — a
+        // successful count proves the table exists (a missing table would throw).
         for (String table : new String[]{"profile", "watchlist_item", "alert_pref", "notification"}) {
             Long count = jdbc.sql("select count(*) from app." + table).query(Long.class).single();
-            assertThat(count).isZero();
+            assertThat(count).isNotNull().isGreaterThanOrEqualTo(0L);
         }
     }
 }
