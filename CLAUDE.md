@@ -17,10 +17,10 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 
 ---
 
-## Project status (updated 2026-06-04)
+## Project status (updated 2026-06-05)
 
 - **Phase 1 — Foundation:** ✅ complete, merged to `main`. Maven multi-module (`ghr-parent` + `ghr-common` + `ghr-tracker`), correlation-id filter + RFC 9457 errors, tracker boots with Actuator health, Supabase platform migration `0001`, GitHub Actions CI.
-- **Phase 2 — Data model & ingestion:** 🟡 in progress on branch `phase-2-ingestion`.
+- **Phase 2 — Data model & ingestion:** ✅ complete on branch `phase-2-ingestion` (pending merge to `main`); full reactor `verify` green (~23 tests).
   - ✅ 2.1 `ghr-ingestion` module + Flyway `V1` (epi/outbreaks/ingestion tables) + Testcontainers `MigrationIT`
   - ✅ 2.2 JPA entities (Country/Disease/Metric) + idempotent `metric` upsert (`on conflict`, `NULLS NOT DISTINCT`)
   - ✅ 2.3 disease catalog seed (`V2`)
@@ -28,7 +28,10 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 2.5 WHO DON connector + transactional outbox (alert + outbox written atomically) + IT
   - ✅ 2.6 FluNet connector + shared `CsvSupport` (DRY)
   - ✅ 2.7 scheduler (conditional `@Scheduled`) + Resilience4j circuit breakers on external fetches
-  - ⬜ 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
+  - ✅ 2.8 outbox→pgmq relay (drain + mark processed, at-least-once) + guarded queue migration
+  - ✅ 2.9 internal on-demand ingest trigger endpoint
+  - ✅ 2.10 full reactor `verify` green
+- **Phase 3 — Tracker API & caching:** ⬜ next (public read endpoints, DTOs/MapStruct, Caffeine+Redis, OpenAPI).
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
