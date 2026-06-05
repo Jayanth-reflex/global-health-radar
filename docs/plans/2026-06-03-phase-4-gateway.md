@@ -1,6 +1,6 @@
 # Phase 4 — API Gateway (detailed plan)
 
-> **Status:** in progress (branch `phase-4-gateway`). Roadmap: [implementation-roadmap.md](2026-06-03-implementation-roadmap.md) · Design §4.3, §8, §11 · ADR-0003 (no discovery/config server), ADR-0004 (Supabase Auth resource server).
+> **Status:** ✅ complete (branch `phase-4-gateway`, full reactor `verify` green). Roadmap: [implementation-roadmap.md](2026-06-03-implementation-roadmap.md) · Design §4.3, §8, §11 · ADR-0003 (no discovery/config server), ADR-0004 (Supabase Auth resource server).
 
 **Goal.** A single edge: **Spring Cloud Gateway Server MVC** fronting `tracker-service` with static routes, Supabase **JWT validation via JWKS** (public reads open, `/api/v1/me/**` authenticated), CORS lockdown, edge rate limiting, correlation-id propagation, and cache-header passthrough.
 
@@ -18,12 +18,12 @@
 
 ## Tasks (each: failing test → impl → `verify` green → conventional commit, no trailers)
 
-- [ ] **4.1 — Module + static route.** `api-gateway` pom + `GatewayApplication` + route `/api/v1/**` → `${ghr.gateway.tracker-uri}` via `http()`/`uri()`. **Test:** route IT — JDK HttpServer downstream, `GET /api/v1/diseases` through gateway returns the stub's 200 body.
-- [ ] **4.2 — OAuth2 resource server (JWKS).** `SecurityConfig` (stateless, csrf off) + `jwk-set-uri`. **Test:** local RSA keypair + JWKS stub; valid RS256 token on a protected path → forwarded 200; missing/expired/bad-signature → 401.
-- [ ] **4.3 — Route security matrix.** Public reads (`/api/v1/diseases|countries|map|trends|outbreaks/**`) open without a token; `/api/v1/me/**` requires auth; actuator + `/v3/api-docs` open. **Test:** 200 vs 401 matrix.
-- [ ] **4.4 — CORS lockdown.** Allow only configured frontend origin(s); no `*`+credentials. **Test:** preflight OPTIONS from allowed origin → ACAO echoed; disallowed origin → no ACAO.
-- [ ] **4.5 — Edge rate limiting.** Per-IP token-bucket filter → 429 ProblemDetail when exceeded. **Test:** burst beyond capacity → 429; under capacity → pass.
-- [ ] **4.6 — Correlation-id propagation + cache passthrough.** Gateway injects/propagates `X-Correlation-Id` to downstream; response retains downstream `Cache-Control`/`ETag`. **Test:** stub asserts it received the id; gateway response carries id + downstream cache headers.
+- [x] **4.1 — Module + static route.** `api-gateway` pom + `GatewayApplication` + route `/api/v1/**` → `${ghr.gateway.tracker-uri}` via `http()`/`uri()`. **Test:** route IT — JDK HttpServer downstream, `GET /api/v1/diseases` through gateway returns the stub's 200 body.
+- [x] **4.2 — OAuth2 resource server (JWKS).** `SecurityConfig` (stateless, csrf off) + `jwk-set-uri`. **Test:** local RSA keypair + JWKS stub; valid RS256 token on a protected path → forwarded 200; missing/expired/bad-signature → 401.
+- [x] **4.3 — Route security matrix.** Public reads (`/api/v1/diseases|countries|map|trends|outbreaks/**`) open without a token; `/api/v1/me/**` requires auth; actuator + `/v3/api-docs` open. **Test:** 200 vs 401 matrix.
+- [x] **4.4 — CORS lockdown.** Allow only configured frontend origin(s); no `*`+credentials. **Test:** preflight OPTIONS from allowed origin → ACAO echoed; disallowed origin → no ACAO.
+- [x] **4.5 — Edge rate limiting.** Per-IP token-bucket filter → 429 ProblemDetail when exceeded. **Test:** burst beyond capacity → 429; under capacity → pass.
+- [x] **4.6 — Correlation-id propagation + cache passthrough.** Gateway injects/propagates `X-Correlation-Id` to downstream; response retains downstream `Cache-Control`/`ETag`. **Test:** stub asserts it received the id; gateway response carries id + downstream cache headers.
 
 ## Exit criteria
 Gateway fronts tracker; JWT enforced on protected routes (open on public); CORS locked; rate limit active; correlation id propagated; full reactor `verify` green. Merge `phase-4-gateway` → `main`.

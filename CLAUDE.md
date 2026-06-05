@@ -41,7 +41,14 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 3.7 optional Redis L2 behind a two-tier cache abstraction (`ghr.cache.l2.enabled`)
   - ✅ 3.8 cache eviction hook + internal `POST /internal/cache/evict`
   - ✅ 3.9 springdoc OpenAPI (`/v3/api-docs`) + `Cache-Control`/`ETag` on public GETs
-- **Phase 4 — API Gateway:** ⬜ next (Spring Cloud Gateway MVC, static routes, Supabase JWT/JWKS, CORS, rate limit, correlation-id propagation).
+- **Phase 4 — API Gateway:** ✅ complete on branch `phase-4-gateway`; full reactor `verify` green. `ghr-gateway` (Spring Cloud Gateway Server MVC, Oakwood 5.x):
+  - ✅ 4.1 static routes `/api/v1/**` → tracker, `/api/v1/me/**` → watchlist (no discovery)
+  - ✅ 4.2 OAuth2 resource server — Supabase RS256 JWT via JWKS (valid→forward, missing/expired/bad-sig→401)
+  - ✅ 4.3 route authorization matrix (public reads open; `/me/**` + writes authenticated)
+  - ✅ 4.4 CORS lockdown to configured origins (never `*`)
+  - ✅ 4.5 per-IP token-bucket rate limiting → 429 ProblemDetail (runs before security)
+  - ✅ 4.6 correlation-id propagation downstream + cache-header passthrough
+- **Phase 5 — Auth, watchlist & alerts:** ⬜ next (`app` schema + RLS, `watchlist-service` JWT-scoped CRUD + IDOR test, outbox/pgmq consumer + matcher → notifications, Realtime).
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
@@ -72,6 +79,8 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 - **No default `RestClient.Builder` bean in Boot 4.** Build `@HttpExchange` clients with the static `RestClient.builder()` factory, not by injecting `RestClient.Builder`.
 - **Boot 4 defaults to Jackson 3** — the managed `ObjectMapper` bean is `tools.jackson.databind.ObjectMapper` (NOT `com.fasterxml`). Its read/write methods throw unchecked `JacksonException`. (Jackson 2 is still on the classpath transitively.)
 - **jsonb columns** map to a `String` field with `@JdbcTypeCode(SqlTypes.JSON)` + `@Column(columnDefinition = "jsonb")`.
+- **Spring Cloud Gateway MVC (Oakwood 5.x):** artifact is **`spring-cloud-starter-gateway-server-webmvc`** (the 4.x `-mvc` name is gone); version is BOM-managed (module 5.0.1), not the `2025.1.0` train version. Java DSL: `GatewayRouterFunctions.route(id)` + `HandlerFunctions.http()` + target via `BeforeFilterFunctions.uri(...)` applied with `.before(...)`. Don't name the `@Bean` method after the `@Configuration` class (component name collision → `BeanDefinitionOverrideException`).
+- **Boot 4 moved `SecurityProperties`** out of `org.springframework.boot.autoconfigure.security`; to order a filter before Spring Security, use the literal order `-110` (`DEFAULT_FILTER_ORDER` is `-100`) rather than importing the constant.
 
 ---
 
