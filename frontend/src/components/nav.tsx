@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AuthStatus } from "@/components/auth-status";
+import { NotificationsBell } from "@/components/notifications-bell";
 
 const links = [
   { href: "/map", label: "Map" },
@@ -25,6 +26,7 @@ export function Nav() {
               </li>
             ))}
           </ul>
+          <NotificationsBell />
           <AuthStatus />
         </div>
       </nav>
