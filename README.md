@@ -2,7 +2,7 @@
 
 > A worldwide, multi-disease tracker — interactive map, live outbreak feed, trends, and personal watchlists with alerts. Built as an enterprise-grade microservices system that runs single-instance and free.
 
-**Status:** 🟡 Design phase — [specification](docs/specs/2026-06-03-global-health-radar-design.md) under review. No application code yet.
+**Status:** 🟢 Implemented — backend (4 microservices + shared lib) and Next.js frontend complete; `mvn -f backend verify` + `cd frontend && npm run build` green. Portable images (Jib) + compose/Caddy + CI (build · test · Trivy · Dependabot) in place. Cloud deploy is documented in the [runbook](docs/runbook.md) and runs when credentials are provided.
 
 **Powered by open data:** Our World in Data · WHO Disease Outbreak News · WHO FluNet.
 
@@ -58,26 +58,29 @@ docs/       specs/ + adr/   (design lives here)
 
 - 📐 **[Design specification](docs/specs/2026-06-03-global-health-radar-design.md)**
 - 🧭 **Architecture Decision Records** — [`docs/adr/`](docs/adr/)
+- 🛠 **[Runbook](docs/runbook.md)** — local dev, images, Supabase prod, deploy, rollback, E2E
+- 🗺 **Phased build plans** — [`docs/plans/`](docs/plans/)
 
 ## Getting started (local dev)
 
-**Prerequisites:** JDK 25, Maven 3.9+, Docker, Supabase CLI, Node 20.9+ (frontend, later phases).
+**Prerequisites:** JDK 25, Maven 3.9+, Docker, Supabase CLI, Node 24.
 
 ```bash
 # 1. Start the Supabase local stack (Postgres + Auth + Realtime) and apply migrations
-supabase start
-supabase db reset
+supabase start && supabase db reset
 
-# 2. Build and test the backend
+# 2. Build and test the backend (unit + Testcontainers ITs)
 mvn -f backend/pom.xml verify
 
-# 3. Run a service (tracker)
-cp .env.example .env   # then export, or use your IDE's env support
+# 3. Run a service (tracker) — health: http://localhost:8081/actuator/health
 mvn -f backend/pom.xml -pl tracker-service spring-boot:run
-# health: http://localhost:8081/actuator/health
+
+# 4. Frontend
+cd frontend && npm install && cp .env.example .env.local && npm run dev
 ```
 
-See [`docs/plans/`](docs/plans/) for the phased build and [`docs/specs/`](docs/specs/) for the design.
+Full single-host stack (images + Redis + Caddy): `cd infra && cp .env.example .env && docker compose up -d`.
+See the **[runbook](docs/runbook.md)** for deploy, [`docs/plans/`](docs/plans/) for the phased build, and [`docs/specs/`](docs/specs/) for the design.
 
 ## License
 
