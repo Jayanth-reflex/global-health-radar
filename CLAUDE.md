@@ -26,7 +26,9 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 2.3 disease catalog seed (`V2`)
   - ✅ 2.4 OWID CSV parser + `@HttpExchange` client + ingestion job (resolve/create country, idempotent upsert) + IT
   - ✅ 2.5 WHO DON connector + transactional outbox (alert + outbox written atomically) + IT
-  - ⬜ 2.6 FluNet · 2.7 scheduler + Resilience4j · 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
+  - ✅ 2.6 FluNet connector + shared `CsvSupport` (DRY)
+  - ✅ 2.7 scheduler (conditional `@Scheduled`) + Resilience4j circuit breakers on external fetches
+  - ⬜ 2.8 outbox→pgmq relay · 2.9 trigger endpoint · 2.10 wrap
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
