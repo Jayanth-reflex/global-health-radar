@@ -16,6 +16,9 @@ ghr:
     # Downstream service URIs (static routes; no discovery server per ADR-0003).
     tracker-uri: ${GHR_TRACKER_URI:http://localhost:8081}
     watchlist-uri: ${GHR_WATCHLIST_URI:http://localhost:8083}
+    cors:
+      # Only the known frontend origin(s); never "*" (would be unsafe with credentials).
+      allowed-origins: ${GHR_CORS_ORIGINS:http://localhost:3000}
 server:
   port: 8080
 management:
