@@ -19,6 +19,10 @@ ghr:
     cors:
       # Only the known frontend origin(s); never "*" (would be unsafe with credentials).
       allowed-origins: ${GHR_CORS_ORIGINS:http://localhost:3000}
+    rate-limit:
+      # Per-client-IP token bucket: burst capacity + steady refill rate.
+      capacity: ${GHR_RATELIMIT_CAPACITY:100}
+      refill-per-second: ${GHR_RATELIMIT_REFILL:50}
 server:
   port: 8080
 management:
