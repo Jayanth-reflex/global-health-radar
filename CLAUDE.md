@@ -109,21 +109,28 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 
 ## Resume / next steps (post-compaction handoff)
 
-**Current state (2026-06-05):** Phases 1 + 2 complete and merged to `main` (clean single-owner history, no AI trailers, ~23 tests green). Working tree clean, `main` pushed to GitHub.
+**Current state (2026-06-06): 🎉 ALL 7 PHASES COMPLETE — build done, merged to `main`, pushed (HEAD `bec5a9e`), working tree clean.**
+- Backend: 5 Maven modules (`ghr-common`, `-tracker`, `-ingestion`, `-gateway`, `-watchlist`), `mvn -f backend verify` green (~60 tests).
+- Frontend: `frontend/` Next.js 16, `npm run build` green.
+- Infra/CI: Jib multi-arch images, `infra/docker-compose.yml` + Caddy, CI (build · test · Trivy · Dependabot) + gated `deploy.yml`.
+- **Deploy target = Oracle Cloud Always-Free (free forever)** — see [`infra/oracle/README.md`](infra/oracle/README.md). (AWS was considered then reverted — credits expire.)
 
-**Build/test the backend** (env quirks above are mandatory):
+**Verify everything still green:**
 ```bash
 JAVA_HOME="$(ls -d ~/jdks/jdk-25*/Contents/Home | head -1)" \
 DOCKER_HOST="unix://$HOME/.docker/run/docker.sock" \
 mvn -f backend/pom.xml verify
+cd frontend && npm run build
 ```
-> Docker Desktop tends to quit on session resume — restart with `open -a Docker` and wait for `docker info` before running any Testcontainers `*IT`.
+> Docker Desktop tends to quit on session resume — `open -a Docker`, wait for `docker info` before any Testcontainers `*IT`.
 
-**Next: Phase 3 — Tracker API & caching** (on `ghr-tracker`, which today only has the health check). Roadmap: [`docs/plans/2026-06-03-implementation-roadmap.md`](docs/plans/2026-06-03-implementation-roadmap.md).
-1. Branch `phase-3-tracker` off `main`.
-2. Write the detailed plan `docs/plans/2026-06-03-phase-3-tracker.md` (TDD, bite-sized), then execute task-by-task.
-3. Phase 3 tasks: response DTOs + MapStruct mappers → `GET /diseases`, `/diseases/{slug}`, `/countries` → `GET /map` (per-country aggregate from `epi.metric_latest`) → `GET /trends` (time-series, validated) → `GET /outbreaks` (paginated) → Caffeine L1 cache → Redis L2 (Upstash) → `@CacheEvict` on ingest signal → springdoc OpenAPI + `Cache-Control`/`ETag`.
-4. `tracker-service` reads `epi`/`outbreaks` (read-only); add a datasource + Flyway-validate config to its `application.yml` mirroring `ingestion-service` (or read via a shared read role). Reuse `ghr-common` (error model, correlation filter) and the Testcontainers + `@MockitoBean` IT patterns from `ingestion-service`.
-5. Per task: failing test → impl → `verify` green → conventional commit (no trailers) → push. Merge `phase-3-tracker` → `main` when the phase is green.
+**What's NOT done (needs the user — can't be automated from the sandbox: no cloud creds/CLI, signup needs card/ID):**
+1. **Oracle:** create an Ampere **A1 (ARM)** Ubuntu VM (user-data = `infra/oracle/cloud-init.yaml`); open 80/443 + your-IP/22 in the VCN security list.
+2. **Images:** push multi-arch to GHCR — tag `v*` (CI `deploy.yml`) or `mvn -f backend/pom.xml -pl tracker-service,ingestion-service,api-gateway,watchlist-service jib:build -Djib.to.tags=v1.0.0`. (Multi-arch needs `jib:build` to a registry; `jib:buildTar`/`dockerBuild` are single-arch.)
+3. **Stack:** `scp infra/{docker-compose.yml,Caddyfile,.env.example}` to the VM → fill `.env` (Supabase role/URL, `SUPABASE_JWKS_URI`, `GHR_CORS_ORIGINS`, `GHR_DOMAIN`) → `docker login ghcr.io` → `docker compose up -d`.
+4. **Supabase prod:** apply migrations + least-privilege roles + JWT/JWKS + add `app.notification` to the `supabase_realtime` publication (runbook §3).
+5. **Frontend:** Vercel — set `NEXT_PUBLIC_API_BASE` + Supabase env; DNS A record → VM IP; Caddy auto-TLS.
 
-**Watch-outs carried from Phase 2:** name container ITs `*IT` (failsafe); use `postgres:16-alpine`; Boot-4 needs the per-tech autoconfig modules (`spring-boot-flyway`, etc.); build `@HttpExchange`/`RestClient` via static `RestClient.builder()`; Jackson 3 is `tools.jackson`.
+Full deploy detail: [`docs/runbook.md`](docs/runbook.md) + [`infra/oracle/README.md`](infra/oracle/README.md). If continuing build work instead, all phase plans are in [`docs/plans/`](docs/plans/) (all ✅).
+
+**Standing rules reminder:** TDD per task · conventional commits, **no AI/co-author trailers** · author `Jayanth-reflex <jayanthreddy268.jr@gmail.com>` · branch off `main`, ff-merge when green · never commit secrets/artifacts.
