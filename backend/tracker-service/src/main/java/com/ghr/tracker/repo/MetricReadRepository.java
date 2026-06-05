@@ -1,9 +1,11 @@
 package com.ghr.tracker.repo;
 
 import com.ghr.tracker.web.dto.MapCellDto;
+import com.ghr.tracker.web.dto.TrendPointDto;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -23,6 +25,19 @@ public class MetricReadRepository {
             order by c.iso3
             """;
 
+    // country = the given ISO3, or the global series (null country_id) when :iso3 is null.
+    private static final String TRENDS_SQL = """
+            select m.metric_date, m.value, m.per_capita
+            from epi.metric m
+            join epi.disease d on d.id = m.disease_id
+            left join epi.country c on c.id = m.country_id
+            where d.slug = :slug
+              and m.metric_type = :metric
+              and m.metric_date between :from and :to
+              and ( ((:iso3)::text is null and m.country_id is null) or c.iso3 = :iso3 )
+            order by m.metric_date
+            """;
+
     private final JdbcClient jdbc;
 
     public MetricReadRepository(JdbcClient jdbc) {
@@ -37,6 +52,25 @@ public class MetricReadRepository {
                 .query((rs, n) -> new MapCellDto(
                         rs.getString("iso3"),
                         rs.getString("country"),
+                        (Double) rs.getObject("value"),
+                        (Double) rs.getObject("per_capita")))
+                .list();
+    }
+
+    /**
+     * Time-series of {@code metric} for {@code diseaseSlug} between {@code from} and {@code to}
+     * (inclusive), ordered by date. When {@code iso3} is null the global series is returned.
+     */
+    public List<TrendPointDto> findTrends(String diseaseSlug, String metric, String iso3,
+                                          LocalDate from, LocalDate to) {
+        return jdbc.sql(TRENDS_SQL)
+                .param("slug", diseaseSlug)
+                .param("metric", metric)
+                .param("iso3", iso3)
+                .param("from", from)
+                .param("to", to)
+                .query((rs, n) -> new TrendPointDto(
+                        rs.getObject("metric_date", LocalDate.class),
                         (Double) rs.getObject("value"),
                         (Double) rs.getObject("per_capita")))
                 .list();
