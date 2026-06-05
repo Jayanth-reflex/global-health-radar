@@ -34,4 +34,14 @@ class HealthCheckIT extends PostgresITBase {
                 .toEntity(String.class);
         assertThat(resp.getHeaders().getFirst("X-Correlation-Id")).isNotBlank();
     }
+
+    @Test
+    void prometheusMetricsAreExposed() {
+        ResponseEntity<String> resp = rest.get()
+                .uri("http://localhost:" + port + "/actuator/prometheus")
+                .retrieve()
+                .toEntity(String.class);
+        assertThat(resp.getStatusCode().value()).isEqualTo(200);
+        assertThat(resp.getBody()).contains("jvm_");
+    }
 }

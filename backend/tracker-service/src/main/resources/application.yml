@@ -26,7 +26,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus,metrics
   endpoint:
     health:
       probes:
@@ -35,3 +35,8 @@ management:
     # Redis is an opt-in L2 tier (ghr.cache.l2.enabled); don't fail health when it's absent.
     redis:
       enabled: false
+logging:
+  structured:
+    # Structured JSON logs (Boot 4 built-in); MDC correlation id is included automatically.
+    format:
+      console: ecs
