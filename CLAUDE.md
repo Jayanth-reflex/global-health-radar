@@ -62,3 +62,26 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 - **No default `RestClient.Builder` bean in Boot 4.** Build `@HttpExchange` clients with the static `RestClient.builder()` factory, not by injecting `RestClient.Builder`.
 - **Boot 4 defaults to Jackson 3** — the managed `ObjectMapper` bean is `tools.jackson.databind.ObjectMapper` (NOT `com.fasterxml`). Its read/write methods throw unchecked `JacksonException`. (Jackson 2 is still on the classpath transitively.)
 - **jsonb columns** map to a `String` field with `@JdbcTypeCode(SqlTypes.JSON)` + `@Column(columnDefinition = "jsonb")`.
+
+---
+
+## Resume / next steps (post-compaction handoff)
+
+**Current state (2026-06-05):** Phases 1 + 2 complete and merged to `main` (clean single-owner history, no AI trailers, ~23 tests green). Working tree clean, `main` pushed to GitHub.
+
+**Build/test the backend** (env quirks above are mandatory):
+```bash
+JAVA_HOME="$(ls -d ~/jdks/jdk-25*/Contents/Home | head -1)" \
+DOCKER_HOST="unix://$HOME/.docker/run/docker.sock" \
+mvn -f backend/pom.xml verify
+```
+> Docker Desktop tends to quit on session resume — restart with `open -a Docker` and wait for `docker info` before running any Testcontainers `*IT`.
+
+**Next: Phase 3 — Tracker API & caching** (on `ghr-tracker`, which today only has the health check). Roadmap: [`docs/plans/2026-06-03-implementation-roadmap.md`](docs/plans/2026-06-03-implementation-roadmap.md).
+1. Branch `phase-3-tracker` off `main`.
+2. Write the detailed plan `docs/plans/2026-06-03-phase-3-tracker.md` (TDD, bite-sized), then execute task-by-task.
+3. Phase 3 tasks: response DTOs + MapStruct mappers → `GET /diseases`, `/diseases/{slug}`, `/countries` → `GET /map` (per-country aggregate from `epi.metric_latest`) → `GET /trends` (time-series, validated) → `GET /outbreaks` (paginated) → Caffeine L1 cache → Redis L2 (Upstash) → `@CacheEvict` on ingest signal → springdoc OpenAPI + `Cache-Control`/`ETag`.
+4. `tracker-service` reads `epi`/`outbreaks` (read-only); add a datasource + Flyway-validate config to its `application.yml` mirroring `ingestion-service` (or read via a shared read role). Reuse `ghr-common` (error model, correlation filter) and the Testcontainers + `@MockitoBean` IT patterns from `ingestion-service`.
+5. Per task: failing test → impl → `verify` green → conventional commit (no trailers) → push. Merge `phase-3-tracker` → `main` when the phase is green.
+
+**Watch-outs carried from Phase 2:** name container ITs `*IT` (failsafe); use `postgres:16-alpine`; Boot-4 needs the per-tech autoconfig modules (`spring-boot-flyway`, etc.); build `@HttpExchange`/`RestClient` via static `RestClient.builder()`; Jackson 3 is `tools.jackson`.
