@@ -45,14 +45,19 @@ Images: `ghcr.io/jayanth-reflex/ghr-{gateway,tracker,ingestion,watchlist}`.
 ### Frontend → Vercel
 Connect the repo, set root to `frontend/`. Env: `NEXT_PUBLIC_API_BASE` (gateway URL), `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`. Vercel auto-deploys on push (ISR + streaming RSC).
 
-### Backend → Oracle Cloud Always-Free VM (default)
+### Backend → Oracle Cloud Always-Free VM (default — free *forever*)
+Full steps in **[`infra/oracle/README.md`](../infra/oracle/README.md)**. Summary: create an Ampere **A1**
+(ARM) Ubuntu VM with `infra/oracle/cloud-init.yaml` as user-data (installs Docker/Compose, opens
+80/443), open 80/443 + your-IP/22 in the VCN security list, then:
 ```bash
-# on the VM
-git clone <repo> && cd global-health-radar/infra
-cp .env.example .env && edit .env        # DB URL/role, JWKS, CORS origin, GHR_DOMAIN
-docker compose pull && docker compose up -d
+scp infra/docker-compose.yml infra/Caddyfile infra/.env.example ubuntu@<ip>:/opt/ghr/
+ssh ubuntu@<ip> && cd /opt/ghr
+cp .env.example .env && vi .env          # DB URL/role, JWKS, CORS origin, GHR_DOMAIN
+docker login ghcr.io -u <user> -p <PAT>  # or make the GHCR packages public
+docker compose up -d
 ```
-Caddy terminates TLS and proxies to the gateway. Point DNS A record at the VM; set `GHR_DOMAIN`.
+Images are multi-arch (amd64 + arm64) so they run on A1. Caddy terminates TLS and proxies to the
+gateway; point a DNS A record at the VM and set `GHR_DOMAIN`.
 
 ### Backend → Cloud Run (alternative)
 Deploy each image as a Cloud Run service (same Jib images). Run ingestion as a Cloud Run Job on a schedule instead of `GHR_INGESTION_SCHEDULING_ENABLED`. Set the same env vars.

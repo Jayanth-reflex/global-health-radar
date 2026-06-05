@@ -1,0 +1,17 @@
+#cloud-config
+# Paste as "user data" when creating the Oracle Cloud instance. Installs Docker + Compose and
+# opens 80/443 (Oracle's Ubuntu images ship with a restrictive iptables INPUT chain).
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - git
+runcmd:
+  - systemctl enable --now docker
+  - usermod -aG docker ubuntu
+  - mkdir -p /opt/ghr
+  - chown ubuntu:ubuntu /opt/ghr
+  # Allow HTTP/HTTPS through the instance firewall (insert before the trailing REJECT rule).
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  - netfilter-persistent save

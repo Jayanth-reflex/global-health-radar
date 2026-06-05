@@ -53,6 +53,19 @@
                     <configuration>
                         <from>
                             <image>eclipse-temurin:25-jre</image>
+                            <!-- Multi-arch: amd64 + arm64 (Oracle Always-Free Ampere A1 is ARM).
+                                 Multi-platform requires jib:build (registry); jib:buildTar/dockerBuild
+                                 build a single platform — use jib:dockerBuild for a local image. -->
+                            <platforms>
+                                <platform>
+                                    <architecture>amd64</architecture>
+                                    <os>linux</os>
+                                </platform>
+                                <platform>
+                                    <architecture>arm64</architecture>
+                                    <os>linux</os>
+                                </platform>
+                            </platforms>
                         </from>
                         <container>
                             <jvmFlags>
