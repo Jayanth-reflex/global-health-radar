@@ -1,0 +1,18 @@
+{
+  "value": [
+    {
+      "DonId": "DON470",
+      "Title": "Mpox - African Region",
+      "Summary": "Cases reported across multiple countries in the African Region.",
+      "UrlName": "2024-DON470",
+      "PublicationDate": "2024-08-14T00:00:00Z"
+    },
+    {
+      "DonId": "DON471",
+      "Title": "Cholera - Eastern Mediterranean Region",
+      "Summary": "Ongoing cholera outbreak with rising case counts.",
+      "UrlName": "2024-DON471",
+      "PublicationDate": "2024-08-20T00:00:00Z"
+    }
+  ]
+}
