@@ -31,3 +31,7 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # Redis is an opt-in L2 tier (ghr.cache.l2.enabled); don't fail health when it's absent.
+    redis:
+      enabled: false

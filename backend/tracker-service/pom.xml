@@ -48,6 +48,11 @@
             <artifactId>caffeine</artifactId>
         </dependency>
         <dependency>
+            <!-- L2 cache tier (Upstash Redis). Active only when ghr.cache.l2.enabled=true. -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
             <groupId>org.mapstruct</groupId>
             <artifactId>mapstruct</artifactId>
             <version>${org.mapstruct.version}</version>
