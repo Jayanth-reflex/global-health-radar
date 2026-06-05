@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+ghr:
+  gateway:
+    # Downstream service URIs (static routes; no discovery server per ADR-0003).
+    tracker-uri: ${GHR_TRACKER_URI:http://localhost:8081}
+server:
+  port: 8080
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -21,7 +21,8 @@
         <module>common</module>
         <module>tracker-service</module>
         <module>ingestion-service</module>
-        <!-- api-gateway, watchlist-service added in later phases -->
+        <module>api-gateway</module>
+        <!-- watchlist-service added in a later phase -->
     </modules>
 
     <properties>
