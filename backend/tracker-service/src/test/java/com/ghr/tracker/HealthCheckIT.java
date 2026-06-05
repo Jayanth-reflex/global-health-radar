@@ -9,7 +9,7 @@ import org.springframework.web.client.RestClient;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class HealthCheckTest {
+class HealthCheckIT extends PostgresITBase {
 
     @LocalServerPort
     int port;
