@@ -53,6 +53,8 @@ public abstract class GatewayITBase {
     static void downstreamRoute(DynamicPropertyRegistry registry) {
         registry.add("ghr.gateway.tracker-uri",
                 () -> "http://127.0.0.1:" + DOWNSTREAM.getAddress().getPort());
+        registry.add("ghr.gateway.watchlist-uri",
+                () -> "http://127.0.0.1:" + DOWNSTREAM.getAddress().getPort());
     }
 
     @BeforeEach

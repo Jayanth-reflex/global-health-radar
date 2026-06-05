@@ -4,10 +4,18 @@ spring:
   threads:
     virtual:
       enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Supabase JWKS. Placeholder default keeps the (lazy) JwtDecoder bean present so the
+          # context starts before Supabase is wired; it is only contacted on a protected request.
+          jwk-set-uri: ${SUPABASE_JWKS_URI:http://localhost:9999/jwks}
 ghr:
   gateway:
     # Downstream service URIs (static routes; no discovery server per ADR-0003).
     tracker-uri: ${GHR_TRACKER_URI:http://localhost:8081}
+    watchlist-uri: ${GHR_WATCHLIST_URI:http://localhost:8083}
 server:
   port: 8080
 management:
