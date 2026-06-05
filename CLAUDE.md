@@ -17,10 +17,10 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 
 ---
 
-## Project status (updated 2026-06-05)
+## Project status (updated 2026-06-06)
 
 - **Phase 1 — Foundation:** ✅ complete, merged to `main`. Maven multi-module (`ghr-parent` + `ghr-common` + `ghr-tracker`), correlation-id filter + RFC 9457 errors, tracker boots with Actuator health, Supabase platform migration `0001`, GitHub Actions CI.
-- **Phase 2 — Data model & ingestion:** ✅ complete on branch `phase-2-ingestion` (pending merge to `main`); full reactor `verify` green (~23 tests).
+- **Phase 2 — Data model & ingestion:** ✅ complete, merged to `main`; full reactor `verify` green (~23 tests).
   - ✅ 2.1 `ghr-ingestion` module + Flyway `V1` (epi/outbreaks/ingestion tables) + Testcontainers `MigrationIT`
   - ✅ 2.2 JPA entities (Country/Disease/Metric) + idempotent `metric` upsert (`on conflict`, `NULLS NOT DISTINCT`)
   - ✅ 2.3 disease catalog seed (`V2`)
@@ -31,7 +31,17 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 2.8 outbox→pgmq relay (drain + mark processed, at-least-once) + guarded queue migration
   - ✅ 2.9 internal on-demand ingest trigger endpoint
   - ✅ 2.10 full reactor `verify` green
-- **Phase 3 — Tracker API & caching:** ⬜ next (public read endpoints, DTOs/MapStruct, Caffeine+Redis, OpenAPI).
+- **Phase 3 — Tracker API & caching:** ✅ complete on branch `phase-3-tracker`; full reactor `verify` green (25 tracker tests). Public read API on `ghr-tracker` reading `epi`/`outbreaks` (read-only, `ddl-auto=validate`):
+  - ✅ 3.1 read entities + repositories + DTOs + MapStruct mappers
+  - ✅ 3.2 `GET /diseases`, `/diseases/{slug}`, `/countries` (404 ProblemDetail)
+  - ✅ 3.3 `GET /map` choropleth from `epi.metric_latest` (JdbcClient)
+  - ✅ 3.4 `GET /trends` time-series + parameter validation (extended `common` error handler → 400)
+  - ✅ 3.5 `GET /outbreaks` paginated feed + `/outbreaks/{id}` (JpaSpecificationExecutor filters)
+  - ✅ 3.6 Caffeine L1 cache (`@Cacheable`)
+  - ✅ 3.7 optional Redis L2 behind a two-tier cache abstraction (`ghr.cache.l2.enabled`)
+  - ✅ 3.8 cache eviction hook + internal `POST /internal/cache/evict`
+  - ✅ 3.9 springdoc OpenAPI (`/v3/api-docs`) + `Cache-Control`/`ETag` on public GETs
+- **Phase 4 — API Gateway:** ⬜ next (Spring Cloud Gateway MVC, static routes, Supabase JWT/JWKS, CORS, rate limit, correlation-id propagation).
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
