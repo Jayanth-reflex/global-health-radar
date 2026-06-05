@@ -48,7 +48,14 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
   - ✅ 4.4 CORS lockdown to configured origins (never `*`)
   - ✅ 4.5 per-IP token-bucket rate limiting → 429 ProblemDetail (runs before security)
   - ✅ 4.6 correlation-id propagation downstream + cache-header passthrough
-- **Phase 5 — Auth, watchlist & alerts:** ⬜ next (`app` schema + RLS, `watchlist-service` JWT-scoped CRUD + IDOR test, outbox/pgmq consumer + matcher → notifications, Realtime).
+- **Phase 5 — Auth, watchlist & alerts:** ✅ complete on branch `phase-5-watchlist`; full reactor `verify` green. `ghr-watchlist` (owns `app` schema):
+  - ✅ 5.1 `app` schema (profile/watchlist_item/alert_pref/notification) + guarded RLS migration
+  - ✅ 5.2/5.3 OAuth2 resource server (JWKS) + watchlist CRUD scoped by JWT `sub` + **IDOR** test
+  - ✅ 5.4 alert-prefs get/update
+  - ✅ 5.5 outbreak matcher (disease/country → idempotent notifications) + env-gated pgmq `AlertConsumer`
+  - ✅ 5.6 notifications API (list + mark-read, scoped, IDOR); Realtime = client-side Supabase (Phase 6)
+  - ✅ 5.7 gateway already routes `/api/v1/me/**` → `watchlist-uri` (8083)
+- **Phase 6 — Frontend:** ⬜ next (Next.js 16 — map, outbreak feed, trends, auth, watchlist, realtime notifications). **Phase 7 — Harden & deploy.**
 - Specs: `docs/specs/` · Plans: `docs/plans/` · ADRs: `docs/adr/`.
 
 ## Build & dev environment (this machine)
