@@ -27,7 +27,7 @@ mvn -f backend/pom.xml -pl tracker-service jib:dockerBuild
 mvn -f backend/pom.xml -pl tracker-service,ingestion-service,api-gateway,watchlist-service \
     jib:build -Djib.to.tags=v1.0.0
 ```
-Images: `ghcr.io/jayanth-reflex/ghr-{gateway,tracker,ingestion,watchlist}`.
+Images: `ghcr.io/jayanth-reflex/ghr-{gateway,tracker,ingestion,watchlist}`. **`v0.1.0` is published** (multi-arch amd64+arm64). `deploy.yml` retries the push 3× for transient GHCR 500s. On the host, pin `GHR_IMAGE_TAG=v0.1.0` in `.env`. If the GHCR packages are private, the host needs `docker login ghcr.io` (or set the packages public).
 
 ## 3. Supabase (prod)
 1. Create a Supabase project (Pro tier, or Free + a keep-alive ping — Free pauses after 7 days idle).

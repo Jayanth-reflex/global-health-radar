@@ -109,10 +109,11 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 
 ## Resume / next steps (post-compaction handoff)
 
-**Current state (2026-06-06): 🎉 ALL 7 PHASES COMPLETE — build done, merged to `main`, pushed (HEAD `bec5a9e`), working tree clean.**
+**Current state (2026-06-06): 🎉 ALL 7 PHASES COMPLETE + first release `v0.1.0` published — build done, merged to `main`, working tree clean (HEAD `3c51f9f`).**
 - Backend: 5 Maven modules (`ghr-common`, `-tracker`, `-ingestion`, `-gateway`, `-watchlist`), `mvn -f backend verify` green (~60 tests).
 - Frontend: `frontend/` Next.js 16, `npm run build` green.
-- Infra/CI: Jib multi-arch images, `infra/docker-compose.yml` + Caddy, CI (build · test · Trivy · Dependabot) + gated `deploy.yml`.
+- Infra/CI: Jib multi-arch images, `infra/docker-compose.yml` + Caddy, CI (build · test · Trivy · Dependabot) + `deploy.yml`.
+- **Release `v0.1.0` published to GHCR (multi-arch amd64+arm64):** `ghcr.io/jayanth-reflex/ghr-{tracker,ingestion,gateway,watchlist}:v0.1.0`. Cut by tagging `v*` → CI `deploy.yml`. Local validation passed too (4 images build via `jib:dockerBuild`; gateway container boots, `/actuator/health` UP, ECS logs).
 - **Deploy target = Oracle Cloud Always-Free (free forever)** — see [`infra/oracle/README.md`](infra/oracle/README.md). (AWS was considered then reverted — credits expire.)
 
 **Verify everything still green:**
@@ -124,12 +125,13 @@ cd frontend && npm run build
 ```
 > Docker Desktop tends to quit on session resume — `open -a Docker`, wait for `docker info` before any Testcontainers `*IT`.
 
+**Images: ✅ DONE** — `v0.1.0` multi-arch images are in GHCR (above). Future releases: bump tag, `git push origin vX.Y.Z`; `deploy.yml` retries the Jib push 3× for transient GHCR 500s. Make the GHCR packages **public** (or keep private + `docker login`) before the VM pulls.
+
 **What's NOT done (needs the user — can't be automated from the sandbox: no cloud creds/CLI, signup needs card/ID):**
 1. **Oracle:** create an Ampere **A1 (ARM)** Ubuntu VM (user-data = `infra/oracle/cloud-init.yaml`); open 80/443 + your-IP/22 in the VCN security list.
-2. **Images:** push multi-arch to GHCR — tag `v*` (CI `deploy.yml`) or `mvn -f backend/pom.xml -pl tracker-service,ingestion-service,api-gateway,watchlist-service jib:build -Djib.to.tags=v1.0.0`. (Multi-arch needs `jib:build` to a registry; `jib:buildTar`/`dockerBuild` are single-arch.)
-3. **Stack:** `scp infra/{docker-compose.yml,Caddyfile,.env.example}` to the VM → fill `.env` (Supabase role/URL, `SUPABASE_JWKS_URI`, `GHR_CORS_ORIGINS`, `GHR_DOMAIN`) → `docker login ghcr.io` → `docker compose up -d`.
-4. **Supabase prod:** apply migrations + least-privilege roles + JWT/JWKS + add `app.notification` to the `supabase_realtime` publication (runbook §3).
-5. **Frontend:** Vercel — set `NEXT_PUBLIC_API_BASE` + Supabase env; DNS A record → VM IP; Caddy auto-TLS.
+2. **Stack:** `scp infra/{docker-compose.yml,Caddyfile,.env.example}` to the VM → fill `.env` (Supabase role/URL, `SUPABASE_JWKS_URI`, `GHR_CORS_ORIGINS`, `GHR_DOMAIN`, `GHR_IMAGE_TAG=v0.1.0`) → `docker login ghcr.io` (if packages private) → `docker compose pull && docker compose up -d`.
+3. **Supabase prod:** apply migrations + least-privilege roles + JWT/JWKS + add `app.notification` to the `supabase_realtime` publication (runbook §3).
+4. **Frontend:** Vercel — set `NEXT_PUBLIC_API_BASE` + Supabase env; DNS A record → VM IP; Caddy auto-TLS.
 
 Full deploy detail: [`docs/runbook.md`](docs/runbook.md) + [`infra/oracle/README.md`](infra/oracle/README.md). If continuing build work instead, all phase plans are in [`docs/plans/`](docs/plans/) (all ✅).
 
