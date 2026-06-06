@@ -30,7 +30,13 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build & push images (Jib)
+      # Build + install the whole reactor first so ghr-common is in the local
+      # repo and every service has compiled classes. jib:build is a direct goal
+      # (not phase-bound) so it needs classes already present; and -am can't be
+      # used on jib:build (it would run the goal on the no-mainClass common module).
+      - name: Build modules (compile + install ghr-common)
+        run: mvn -B -DskipTests install
+      - name: Push images (Jib → GHCR)
         run: >
           mvn -B -DskipTests
           -pl tracker-service,ingestion-service,api-gateway,watchlist-service
