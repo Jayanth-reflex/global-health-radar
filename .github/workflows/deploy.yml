@@ -36,8 +36,19 @@ jobs:
       # used on jib:build (it would run the goal on the no-mainClass common module).
       - name: Build modules (compile + install ghr-common)
         run: mvn -B -DskipTests install
+      # Retry: GHCR intermittently returns 500 on the manifest PUT (Jib retries
+      # blob uploads but not the final manifest). Re-pushing is cheap — existing
+      # blobs are skipped — so up to 3 attempts makes releases self-healing.
       - name: Push images (Jib → GHCR)
-        run: >
-          mvn -B -DskipTests
-          -pl tracker-service,ingestion-service,api-gateway,watchlist-service
-          jib:build -Djib.to.tags=${{ github.ref_name }}
+        run: |
+          n=0
+          until [ "$n" -ge 3 ]; do
+            mvn -B -DskipTests \
+              -pl tracker-service,ingestion-service,api-gateway,watchlist-service \
+              jib:build -Djib.to.tags=${{ github.ref_name }} && exit 0
+            n=$((n+1))
+            echo "::warning::Jib push attempt $n/3 failed (GHCR 500s are often transient) — retrying in 20s"
+            sleep 20
+          done
+          echo "::error::Jib push failed after 3 attempts"
+          exit 1
