@@ -11,6 +11,10 @@ spring:
           # Supabase JWKS. Placeholder default keeps the (lazy) JwtDecoder bean present so the
           # context starts before Supabase is wired; it is only contacted on a protected request.
           jwk-set-uri: ${SUPABASE_JWKS_URI:http://localhost:9999/jwks}
+          # Supabase's current signing key is ES256 (asymmetric ECC P-256); Boot's decoder
+          # defaults to RS256 only and would reject those tokens. Accept both so a future
+          # rotation to RSA keys also validates without a redeploy.
+          jws-algorithms: ${GHR_JWT_JWS_ALGORITHMS:RS256,ES256}
 ghr:
   gateway:
     # Downstream service URIs (static routes; no discovery server per ADR-0003).

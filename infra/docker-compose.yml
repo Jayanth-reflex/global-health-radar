@@ -3,10 +3,11 @@ name: ghr
 # Portable single-host stack (Oracle Always-Free VM or any Docker host). Images are built by Jib
 # (mvn jib:build). Data lives in Supabase (external); only Redis (L2 cache) + Caddy run here.
 
-x-env: &db-env
+# Shared Supabase Postgres URL (same host/db). Each service authenticates with its
+# OWN least-privilege role (see supabase/bootstrap-prod.sql): ingestion=ghr_ingest,
+# tracker=ghr_tracker (read-only), watchlist=ghr_app. Never one shared role.
+x-db-url: &db-url
   GHR_DB_URL: ${GHR_DB_URL}
-  GHR_DB_USER: ${GHR_DB_USER}
-  GHR_DB_PASSWORD: ${GHR_DB_PASSWORD}
 
 services:
   gateway:
@@ -22,7 +23,9 @@ services:
   tracker:
     image: ghcr.io/jayanth-reflex/ghr-tracker:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
     environment:
-      <<: *db-env
+      <<: *db-url
+      GHR_DB_USER: ${GHR_TRACKER_DB_USER}
+      GHR_DB_PASSWORD: ${GHR_TRACKER_DB_PASSWORD}
       GHR_CACHE_L2_ENABLED: "true"
       SPRING_DATA_REDIS_HOST: redis
     depends_on: [redis]
@@ -31,14 +34,18 @@ services:
   ingestion:
     image: ghcr.io/jayanth-reflex/ghr-ingestion:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
     environment:
-      <<: *db-env
+      <<: *db-url
+      GHR_DB_USER: ${GHR_INGEST_DB_USER}
+      GHR_DB_PASSWORD: ${GHR_INGEST_DB_PASSWORD}
       GHR_INGESTION_SCHEDULING_ENABLED: "true"
     restart: unless-stopped
 
   watchlist:
     image: ghcr.io/jayanth-reflex/ghr-watchlist:${GHR_IMAGE_TAG:-0.1.0-SNAPSHOT}
     environment:
-      <<: *db-env
+      <<: *db-url
+      GHR_DB_USER: ${GHR_APP_DB_USER}
+      GHR_DB_PASSWORD: ${GHR_APP_DB_PASSWORD}
       SUPABASE_JWKS_URI: ${SUPABASE_JWKS_URI}
       GHR_ALERTS_CONSUMER_ENABLED: "true"
     restart: unless-stopped
