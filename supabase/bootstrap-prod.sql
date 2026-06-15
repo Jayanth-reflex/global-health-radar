@@ -146,6 +146,12 @@ grant connect on database postgres to ghr_ingest, ghr_tracker, ghr_app;
 -- explicitly (idempotent; WITH SET TRUE is the PG16 default for role membership).
 grant ghr_ingest, ghr_tracker, ghr_app to postgres;
 
+-- ghr_ingest/ghr_app create their schemas via Flyway (`create schema if not exists`).
+-- Postgres checks CREATE-on-database BEFORE the IF-NOT-EXISTS short-circuit, so these
+-- roles need CREATE on the database even though §4 pre-creates the schemas. tracker is
+-- read-only (no schema creation) so it is intentionally excluded.
+grant create on database postgres to ghr_ingest, ghr_app;
+
 
 -- -----------------------------------------------------------------------------
 -- 4. Schema ownership
@@ -316,6 +322,25 @@ begin
         raise notice 'Granted pgmq access to ghr_ingest and ghr_app.';
     else
         raise notice 'pgmq schema not present; skipping pgmq grants. Re-run after enabling pgmq.';
+    end if;
+end $$;
+
+
+-- === Supabase auth schema (for RLS policies referencing auth.uid()) ==========
+-- watchlist V2__app_rls.sql creates policies `using (user_id = auth.uid())`. To
+-- CREATE those policies ghr_app must resolve auth.uid() → it needs USAGE on the
+-- Supabase `auth` schema. (Runtime EXECUTE on auth.uid() is already granted by
+-- Supabase to authenticated/anon.) Guarded: the auth schema exists only on Supabase.
+do $$
+begin
+    if exists (select 1 from information_schema.schemata where schema_name = 'auth') then
+        -- postgres cannot GRANT auth-schema USAGE directly (auth is owned by
+        -- supabase_auth_admin), so ghr_app inherits it via membership in Supabase's
+        -- `authenticated` role — enough to reference auth.uid() when creating policies.
+        grant authenticated to ghr_app;
+        raise notice 'Granted authenticated (auth.uid access) to ghr_app.';
+    else
+        raise notice 'No auth schema (not Supabase); skipping auth grant.';
     end if;
 end $$;
 
