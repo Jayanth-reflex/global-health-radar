@@ -23,6 +23,9 @@ class CacheHeadersIT extends PostgresITBase {
 
     @BeforeEach
     void seed() {
+        // Delete in FK order: metric references disease (singleton container is shared across
+        // ITs, so a prior test may have left metric rows). Mirrors the other controller ITs.
+        jdbc.sql("delete from epi.metric").update();
         jdbc.sql("delete from epi.disease").update();
         jdbc.sql("insert into epi.disease(slug,name,category) values ('mpox','Mpox','viral')").update();
     }
