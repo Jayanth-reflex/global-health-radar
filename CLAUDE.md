@@ -109,31 +109,25 @@ Project: **Global Health Radar** — enterprise-grade microservices global disea
 
 ## Resume / next steps (post-compaction handoff)
 
-**Current state (2026-06-06): 🚀 PARTIALLY LIVE. Frontend deployed; Supabase prod live + bootstrapped; backend images published. Backend host (Oracle) is the only remaining step (user-gated: signup needs card/ID/OTP).**
+**Current state (2026-06-16): 🚀 PARTIALLY LIVE + backend END-TO-END VALIDATED against prod Supabase. Only the Oracle VM (user signup) remains. main `c6e74c5`, CI all-green.**
 
 LIVE now:
-- **Frontend → Vercel: https://global-health-radar.vercel.app** (project `global-health-radar`, team `jayanth-reflexs-projects`; framework=nextjs; deployment protection OFF; Supabase auth wired; landing + `/login` render). Data pages are empty until the backend host is up.
-- **Supabase prod project `tdicdycwskvyzwadkczu` (Mumbai/ap-south-1)** — bootstrapped via `supabase/bootstrap-prod.sql` (run against the DB): extensions postgis+pgmq, queue `outbreak_events`, roles `ghr_ingest`/`ghr_tracker`/`ghr_app` (passwords set, all verified logging in via the session pooler), schema ownership + least-priv grants. JWKS = ES256 (ECC P-256), confirmed serving. Realtime publication + table-level grants are deferred to a **pass-2 re-run** of the same SQL after the backend's Flyway creates the tables.
-- **Images `v0.1.1` in GHCR (multi-arch amd64+arm64):** `ghcr.io/jayanth-reflex/ghr-{tracker,ingestion,gateway,watchlist}:v0.1.1` (carries the ES256 JWT fix). CI `deploy.yml` (tag `v*`) builds+pushes with a 3× retry for transient GHCR 500s.
+- **Frontend → Vercel: https://global-health-radar.vercel.app** (project `global-health-radar`, team `jayanth-reflexs-projects`; framework=nextjs; protection OFF; Supabase auth wired; landing + `/login` render).
+- **Supabase prod `tdicdycwskvyzwadkczu` (Mumbai/ap-south-1) — fully bootstrapped + MIGRATED + SEEDED.** All Flyway migrations already applied (ran the v0.1.x containers against it): schemas `epi`(4)/`outbreaks`(1)/`ingestion`(4)/`app`(5), seed catalog (6 diseases), pgmq queue `outbreak_events`, RLS policies, `app.notification` in `supabase_realtime`. Roles `ghr_ingest/ghr_tracker/ghr_app` (passwords in `infra/.env.production`) verified via the **session pooler `aws-1-ap-south-1.pooler.supabase.com:5432`** (direct `db.<ref>` is IPv6-only). JWKS = ES256.
+  - ⚠️ **Free tier pauses after 7 days idle.** It paused once (had to Restore in dashboard). Once the Oracle backend runs continuously it stays active; otherwise Restore in the dashboard or add a keep-alive ping.
+- **Images `v0.1.2` in GHCR (multi-arch):** `ghcr.io/jayanth-reflex/ghr-{tracker,ingestion,gateway,watchlist}:v0.1.2` (ES256 JWT + L2-cache fix). CI `deploy.yml` (tag `v*`) builds+pushes, 3× retry for GHCR 500s.
 
-Secrets (LIVE, gitignored — NOT in git): **`infra/.env.production`** holds the real Supabase pooler URL + the 3 per-service role passwords + JWKS + CORS. scp it to the VM as `.env`.
+**Validated end-to-end (local containers → live Supabase):** all 4 services boot; full read path `caddy → gateway (public GET /api/v1/**) → tracker → Supabase` returns the disease catalog (HTTP 200). **5 real deploy bugs found+fixed:** (1) Supabase `postgres`≠superuser → `grant roles to postgres` for schema ownership; (2) `grant create on database` to ghr_ingest/ghr_app (Flyway `create schema if not exists` checks priv first); (3) `grant authenticated to ghr_app` so it can reference `auth.uid()` in RLS (postgres can't grant auth-schema USAGE); (4) tracker `TwoTierCacheConfig` built its Caffeine L1 explicitly (L2-enabled path never worked); (5) CI: CacheHeadersIT FK-order cleanup + trivy-action `@v0.36.0`.
 
-**Backend wiring done this session (committed):** per-service least-privilege DB roles in `docker-compose.yml` (ingestion=ghr_ingest, tracker=ghr_tracker, watchlist=ghr_app); gateway+watchlist accept **ES256** (`jws-algorithms`); `infra/oracle/deploy.sh` one-paste bring-up; `supabase/bootstrap-prod.sql`.
+Secrets (LIVE, gitignored): **`infra/.env.production`** = pooler URL + 3 role passwords + JWKS + CORS. scp to the VM as `.env`.
 
-**Verify build still green:**
-```bash
-JAVA_HOME="$(ls -d ~/jdks/jdk-25*/Contents/Home | head -1)" \
-DOCKER_HOST="unix://$HOME/.docker/run/docker.sock" \
-mvn -f backend/pom.xml verify
-cd frontend && npm run build
-```
+**What's LEFT — the backend host (only YOU: Oracle signup needs card + government ID + phone OTP). The DB is already migrated+seeded, so this is now just "run the containers":**
+1. **Oracle:** Ampere **A1 (ARM)** Ubuntu VM (user-data `infra/oracle/cloud-init.yaml`); open 80/443 + your-IP/22 in the VCN. (`infra/oracle/README.md`.)
+2. **Images access:** make the 4 GHCR packages **public**, OR set `GHCR_USER`+`GHCR_PAT` before `deploy.sh`.
+3. **Stack:** `scp infra/{docker-compose.yml,Caddyfile,oracle/deploy.sh,.env.production}` → VM `/opt/ghr/`; `mv .env.production .env`; `bash deploy.sh`. Services connect to the already-migrated Supabase (Flyway no-ops) → boot → serve. ETL populates on schedule (OWID daily 03:00, WHO DON hourly, FluNet weekly).
+4. **Point the frontend at the backend:** set `GHR_DOMAIN` to a DNS name on the VM (Caddy auto-TLS), update Vercel env `NEXT_PUBLIC_API_BASE=https://<that-domain>`, redeploy (`cd frontend && vercel deploy --prod`). `GHR_CORS_ORIGINS` already = the Vercel URL.
 
-**What's LEFT — the backend host (only YOU can do the Oracle signup: card + government ID + phone OTP):**
-1. **Oracle:** create an Ampere **A1 (ARM)** Ubuntu VM (user-data = `infra/oracle/cloud-init.yaml`); open 80/443 + your-IP/22 in the VCN security list. (`infra/oracle/README.md`.)
-2. **Images access:** make the 4 GHCR packages **public** (Package → settings → visibility — a sharing-permission change you do), OR keep private and set `GHCR_USER`+`GHCR_PAT` before `deploy.sh`.
-3. **Stack:** `scp infra/{docker-compose.yml,Caddyfile,oracle/deploy.sh,.env.production}` → VM `/opt/ghr/`; `mv .env.production .env`; `bash deploy.sh` (pulls v0.1.1, brings up, health-gates via Caddy).
-4. **Supabase pass-2:** after first boot (Flyway built the tables), re-run `supabase/bootstrap-prod.sql` once (psql or SQL editor) → adds `app.notification` to `supabase_realtime` + finishes table grants.
-5. **Point the frontend at the backend:** set `GHR_DOMAIN` to a DNS name on the VM (Caddy auto-TLS), then update Vercel env `NEXT_PUBLIC_API_BASE=https://<that-domain>` and redeploy (`cd frontend && vercel deploy --prod`). `GHR_CORS_ORIGINS` already = the Vercel URL.
+**Verify build still green:** `JAVA_HOME=… DOCKER_HOST=… mvn -f backend/pom.xml verify` ; `cd frontend && npm run build`.
 
 Full deploy detail: [`docs/runbook.md`](docs/runbook.md) + [`infra/oracle/README.md`](infra/oracle/README.md). If continuing build work instead, all phase plans are in [`docs/plans/`](docs/plans/) (all ✅).
 
