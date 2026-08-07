@@ -15,7 +15,7 @@
 
     <properties>
         <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <springdoc.version>3.0.3</springdoc.version>
+        <springdoc.version>3.1.0</springdoc.version>
     </properties>
 
     <dependencies>
